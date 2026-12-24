@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SkillPath Hub — Learning, Badges & Opportunities</title>
+  <style>
+    :root {
+      --bg: #eef2f8; --surface: #ffffff; --ink: #0f172a; --muted: #556275;
+      --border: #dce3ee; --navy: #0e1338; --navy-2: #1b245c;
+      --accent: #2563eb; --teal: #0d9488; --gold: #d97706; --success: #15803d;
+      --radius: 14px; --shadow: 0 6px 20px rgba(15, 23, 42, 0.07);
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; width: 100%; overflow-x: hidden; background: var(--bg); color: var(--ink); font-family: "Segoe UI", system-ui, -apple-system, sans-serif; }
+    body { padding-bottom: 78px; }
+
+    .appbar {
+      background: linear-gradient(90deg, var(--navy), var(--navy-2)); color: #fff;
+      padding: 0.7rem 0.9rem; position: sticky; top: 0; z-index: 40;
+      box-shadow: 0 4px 16px rgba(14, 19, 56, 0.25);
+    }
+    .appbar-top { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+    .brand { display: flex; align-items: center; gap: 0.5rem; font-weight: 700; font-size: 0.98rem; }
+    .brand small { display: block; font-size: 0.65rem; opacity: 0.8; font-weight: 500; }
+    .icon-actions { display: flex; align-items: center; gap: 0.45rem; }
+    .icon-btn {
+      position: relative; background: rgba(255,255,255,0.12); color: #fff; border: none;
+      width: 34px; height: 34px; border-radius: 999px; font-size: 0.95rem; cursor: pointer;
+    }
+    .notif-dot {
+      position: absolute; top: 2px; right: 2px; background: #ef4444; color: #fff;
+      font-size: 0.6rem; font-weight: 700; padding: 0 4px; border-radius: 999px;
+    }
+    .avatar-pill {
+      display: flex; align-items: center; gap: 0.35rem; background: rgba(255,255,255,0.14);
+      padding: 0.2rem 0.55rem 0.2rem 0.25rem; border-radius: 999px; font-size: 0.74rem; cursor: pointer;
+    }
+    .avatar-circle {
+      width: 24px; height: 24px; border-radius: 999px; background: #a855f7;
+      display: grid; place-items: center; font-weight: 700; font-size: 0.7rem;
+    }
+    .search-wrap { margin-top: 0.6rem; display: none; }
+    .search-wrap.open { display: block; }
+    .search-wrap input {
+      width: 100%; padding: 0.55rem 0.8rem; border-radius: 10px; border: none;
+      background: #fff; color: var(--ink); font-size: 0.9rem; outline: none;
+    }
+
+    .mode-bar {
+      background: #dbeafe; color: #1e3a8a; padding: 0.4rem 0.85rem; font-size: 0.74rem;
+      display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
+    }
+    .mode-bar.live { background: #dcfce7; color: #166534; }
+
+    .container { max-width: 980px; margin: 0 auto; padding: 0.8rem; }
+    .chips { display: flex; gap: 0.4rem; overflow-x: auto; padding-bottom: 0.55rem; margin-bottom: 0.5rem; }
+    .chip {
+      border: 1px solid var(--border); background: var(--surface); color: var(--ink);
+      padding: 0.38rem 0.78rem; border-radius: 999px; font-size: 0.78rem; font-weight: 600;
+      white-space: nowrap; cursor: pointer;
+    }
+    .chip.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+
+    .feed-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 0.75rem; }
+    .media-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 0.7rem; display: flex; gap: 0.75rem; align-items: flex-start; box-shadow: var(--shadow);
+    }
+    .thumb {
+      position: relative; width: 112px; min-width: 112px; height: 76px; border-radius: 10px;
+      display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 1.15rem; overflow: hidden;
+    }
+    .dur-pill {
+      position: absolute; right: 5px; bottom: 5px; background: rgba(15,23,42,0.88);
+      color: #fff; font-size: 0.68rem; font-weight: 700; padding: 0.1rem 0.35rem; border-radius: 4px;
+    }
+    .media-body { flex: 1; min-width: 0; }
+    .lang-tag { font-size: 0.7rem; font-weight: 700; color: #b91c1c; }
+    .media-title { margin: 0.1rem 0 0.25rem; font-size: 0.95rem; font-weight: 700; line-height: 1.25; }
+    .media-meta { display: flex; flex-wrap: wrap; gap: 0.5rem; font-size: 0.76rem; color: var(--muted); align-items: center; }
+    .signal { display: inline-flex; align-items: flex-end; gap: 1.5px; height: 10px; }
+    .signal i { width: 2.5px; background: var(--accent); display: block; border-radius: 1px; }
+    .card-actions { margin-top: 0.45rem; display: flex; gap: 0.35rem; flex-wrap: wrap; }
+
+    .btn {
+      border: none; border-radius: 8px; padding: 0.42rem 0.72rem; font-size: 0.78rem;
+      font-weight: 700; cursor: pointer; background: var(--accent); color: #fff;
+    }
+    .btn.secondary { background: #e2e8f0; color: var(--ink); }
+    .btn.success { background: var(--success); }
+    .btn.gold { background: var(--gold); }
+    .btn.danger { background: #dc2626; }
+
+    .badges-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0.75rem; }
+    .badge-card, .opp-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 0.9rem; box-shadow: var(--shadow);
+    }
+    .badge-card { text-align: center; }
+    .badge-card.locked { opacity: 0.55; filter: grayscale(0.75); }
+    .hex {
+      width: 58px; height: 58px; margin: 0 auto 0.5rem; border-radius: 16px;
+      display: grid; place-items: center; font-size: 1.5rem; color: #fff;
+      background: linear-gradient(135deg, var(--accent), var(--teal));
+    }
+    .opp-card { display: flex; flex-direction: column; gap: 0.45rem; }
+    .pill { display: inline-block; font-size: 0.7rem; font-weight: 700; padding: 0.18rem 0.5rem; border-radius: 999px; background: #dbeafe; color: #1d4ed8; }
+    .pill.hack { background: #fef3c7; color: #b45309; }
+    .pill.conf { background: #ccfbf1; color: #0f766e; }
+
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; background: var(--surface);
+      border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(5, 1fr);
+      z-index: 45; padding: 0.25rem 0;
+    }
+    .bnav-btn {
+      background: none; border: none; color: var(--muted); font-size: 0.68rem; font-weight: 600;
+      display: flex; flex-direction: column; align-items: center; gap: 0.15rem; padding: 0.3rem 0.1rem; cursor: pointer;
+    }
+    .bnav-btn span:first-child { font-size: 1.1rem; }
+    .bnav-btn.active { color: var(--navy); font-weight: 800; }
+
+    .fab-bot {
+      position: fixed; right: 14px; bottom: 76px; width: 52px; height: 52px; border-radius: 999px;
+      border: 2px solid #fff; background: linear-gradient(135deg, #2563eb, #06b6d4); color: #fff;
+      font-size: 1.35rem; box-shadow: 0 10px 24px rgba(15, 23, 42, 0.3); cursor: pointer; z-index: 46;
+    }
+
+    .backdrop {
+      position: fixed; inset: 0; background: rgba(15,23,42,0.6); display: none;
+      align-items: center; justify-content: center; padding: 0.8rem; z-index: 70;
+    }
+    .backdrop.open { display: flex; }
+    .modal {
+      background: var(--surface); border-radius: var(--radius); width: 100%; max-width: 620px;
+      max-height: 88vh; overflow-y: auto; padding: 1.15rem;
+    }
+    .opt-btn {
+      display: block; width: 100%; text-align: left; padding: 0.65rem; margin: 0.4rem 0;
+      border: 1px solid var(--border); border-radius: 10px; background: #f8fafc; cursor: pointer; font: inherit;
+    }
+    input[type="text"], input[type="email"], input[type="password"] {
+      width: 100%; padding: 0.55rem 0.7rem; border: 1px solid var(--border); border-radius: 8px; font: inherit; font-size: 0.9rem;
+    }
+    .cert-box {
+      background: #fffdf7; border: 6px double var(--navy); padding: 1.3rem 1rem;
+      text-align: center; border-radius: 10px; margin-top: 0.75rem;
+    }
+    .sig-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.6rem; margin-top: 1.2rem; font-size: 0.74rem; }
+    .sig-line { border-top: 1px solid #64748b; padding-top: 0.25rem; }
+
+    @media print {
+      .appbar, .mode-bar, .bottom-nav, .fab-bot, .no-print { display: none !important; }
+      body { background: #fff; padding: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="mode-bar" id="modeBar">
+    <span><strong>Demo Mode:</strong> Running with browser storage. Add Firebase config to enable live logins & cloud verification.</span>
+    <button class="btn secondary" onclick="openAuthModal()" style="padding:.25rem .55rem;font-size:.72rem">Sign In</button>
+  </div>
+
+  <header class="appbar">
+    <div class="appbar-top">
+      <div class="brand">
+        <svg width="28" height="28" viewBox="0 0 36 36"><rect width="36" height="36" rx="9" fill="#38bdf8"/><path d="M9 19l6 6 12-13" fill="none" stroke="#0e1338" stroke-width="3.5" stroke-linecap="round"/></svg>
+        <div>SkillPath<small>Enterprise Hub</small></div>
+      </div>
+      <div class="icon-actions">
+        <button class="icon-btn" id="toggleSearch" title="Search">🔍</button>
+        <button class="icon-btn" id="notifBtn" title="Notifications">🔔<span class="notif-dot">3</span></button>
+        <div class="avatar-pill" id="profilePill" onclick="openAuthModal()">
+          <div class="avatar-circle" id="avatarInitials">MA</div>
+          <span id="headerName">Muthumeena A</span>
+        </div>
+      </div>
+    </div>
+    <div class="search-wrap" id="searchWrap">
+      <input id="searchInput" type="search" placeholder="Search courses, badges, internships, hackathons..." />
+    </div>
+  </header>
+
+  <main class="container">
+    <section id="verifyBanner" style="display:none;margin-bottom:.75rem"></section>
+
+    <section id="view-home">
+      <div class="chips" id="typeChips"></div>
+      <div class="feed-list" id="feedGrid"></div>
+    </section>
+
+    <section id="view-channels" style="display:none">
+      <h2 style="margin:.2rem 0 .6rem;font-size:1.1rem">Skill Badges & Ecosystem Tracks</h2>
+      <div class="badges-grid" id="badgesGrid"></div>
+    </section>
+
+    <section id="view-quizzes" style="display:none">
+      <div class="no-print" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.5rem;margin-bottom:.6rem">
+        <h2 style="margin:0;font-size:1.1rem">Quiz Arena & Certificates</h2>
+        <button class="btn" onclick="window.print()">Print / Save Certificate PDF</button>
+      </div>
+      <div class="feed-list no-print" id="quizArenaGrid"></div>
+      <div id="certArea"></div>
+    </section>
+
+    <section id="view-blogs" style="display:none">
+      <h2 style="margin:.2rem 0 .6rem;font-size:1.1rem">Internships, Hackathons & Conferences</h2>
+      <div class="feed-list" id="oppGrid"></div>
+    </section>
+
+    <section id="view-more" style="display:none">
+      <div class="opp-card">
+        <h3 style="margin:0">Account & Verification</h3>
+        <label style="font-size:.82rem;color:var(--muted)">Certificate Display Name</label>
+        <input id="nameInput" type="text" value="Muthumeena A" />
+        <div id="statsSummary" style="font-size:.85rem;color:var(--muted)"></div>
+        <hr style="border:none;border-top:1px solid var(--border);margin:.3rem 0" />
+        <label style="font-size:.82rem;color:var(--muted)">Verify a Certificate ID</label>
+        <div style="display:flex;gap:.4rem">
+          <input id="verifyInput" type="text" placeholder="e.g. SP-C1-AB12" />
+          <button class="btn" onclick="verifyCert(document.getElementById('verifyInput').value.trim())">Verify</button>
+        </div>
+        <div id="verifyResult" style="font-size:.84rem;font-weight:600"></div>
+        <div style="display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.3rem">
+          <button class="btn secondary" onclick="openAuthModal()">Account / Login</button>
+          <button class="btn danger" id="resetDemoBtn">Reset Local Progress</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <button class="fab-bot no-print" id="botBtn" title="AI Mentor">🤖</button>
+
+  <nav class="bottom-nav no-print">
+    <button class="bnav-btn active" data-view="home"><span>🏠</span><span>Home</span></button>
+    <button class="bnav-btn" data-view="channels"><span>🏅</span><span>Badges</span></button>
+    <button class="bnav-btn" data-view="quizzes"><span>🎮</span><span>Quiz Games</span></button>
+    <button class="bnav-btn" data-view="blogs"><span>🚀</span><span>Opportunities</span></button>
+    <button class="bnav-btn" data-view="more"><span>☰</span><span>More</span></button>
+  </nav>
+
+  <div class="backdrop no-print" id="modalBackdrop">
+    <div class="modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:.5rem">
+        <h3 id="modalTitle" style="margin:0"></h3>
+        <button class="btn secondary" onclick="closeModal()">Close</button>
+      </div>
+      <div id="modalBody" style="margin-top:.75rem"></div>
+    </div>
+  </div>
+
+  <script type="module">
+    // 1. OPTIONAL: Paste your Firebase Web App config below to enable real Auth + Firestore!
+    // Leave apiKey empty ("") to keep running in instant localStorage Demo Mode.
+    const FIREBASE_CONFIG = {
+      apiKey: "",
+      authDomain: "",
+      projectId: "",
+      storageBucket: "",
+      messagingSenderId: "",
+      appId: ""
+    };
+
+    const ITEMS = [
+      { id: "c1", kind: "Lecture", lang: "EN", title: "Adapting AI Agents to Workflows", level: "Beginner", dur: "4m 15s", color: "#0f766e", code: "AI", track: "AI Agents", q: "What makes an agent tool-aware?", opts: ["Function/Tool Schemas", "Static CSS", "Manual Reload"], ans: 0 },
+      { id: "c2", kind: "Lecture", lang: "EN", title: "Cloud Compute & IAM Guardrails", level: "Beginner", dur: "8m 10s", color: "#1d4ed8", code: "CLD", track: "Cloud Badges", q: "Best way to isolate dev and prod?", opts: ["Separate Environments/Roles", "Shared Root Key", "Public Buckets"], ans: 0 },
+      { id: "c3", kind: "Article", lang: "EN", title: "SQL Window Functions for Cohorts", level: "Intermediate", dur: "6m 40s", color: "#7c3aed", code: "SQL", track: "Data Analytics", q: "Which function ranks rows per partition?", opts: ["ROW_NUMBER() OVER()", "DROP TABLE", "TRUNCATE"], ans: 0 },
+      { id: "c4", kind: "Lecture", lang: "EN", title: "Dashboard Storytelling & KPIs", level: "Beginner", dur: "5m 25s", color: "#b45309", code: "BI", track: "Data Analytics", q: "First rule of an executive KPI card?", opts: ["Clear metric + context", "20 pie charts", "Tiny neon text"], ans: 0 }
+    ];
+    const OPPS = [
+      { id: "o1", tag: "Internship", cls: "", title: "Data & AI Analytics Virtual Track", org: "SkillPath Partner Cohort", meta: "Remote • 6 Weeks • Certificate", cta: "Apply Track" },
+      { id: "o2", tag: "Hackathon", cls: "hack", title: "Campus Agentic Workflows Sprint", org: "Open Builder Challenge", meta: "48h Online • Team 1–4 • Demo Prize", cta: "Register Team" },
+      { id: "o3", tag: "Conference", cls: "conf", title: "South India Cloud & ML Summit", org: "Community Track", meta: "Hybrid • Talks + Workshops • Badge", cta: "RSVP Seat" }
+    ];
+    const BADGES = [
+      { id: "b1", name: "Cloud Explorer", req: "c2", icon: "☁️" },
+      { id: "b2", name: "Agent Architect", req: "c1", icon: "🤖" },
+      { id: "b3", name: "SQL Analyst", req: "c3", icon: "🗄️" },
+      { id: "b4", name: "BI Storyteller", req: "c4", icon: "📊" }
+    ];
+
+    let state = { name: "Muthumeena A", enrolled: [], completed: {}, applied: [] };
+    try {
+      const s = JSON.parse(localStorage.getItem("skillpath_full_v1") || "null");
+      if (s) state = { ...state, ...s };
+    } catch (_) {}
+
+    let fb = { enabled: false, auth: null, db: null, user: null, modAuth: null, modDb: null };
+    let activeFilter = "All";
+
+    async function initFirebase() {
+      if (!FIREBASE_CONFIG.apiKey) return;
+      try {
+        const [{ initializeApp }, modAuth, modDb] = await Promise.all([
+          import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js"),
+          import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js"),
+          import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js")
+        ]);
+        const app = initializeApp(FIREBASE_CONFIG);
+        fb = { enabled: true, auth: modAuth.getAuth(app), db: modDb.getFirestore(app), user: null, modAuth, modDb };
+
+        const bar = document.getElementById("modeBar");
+        bar.classList.add("live");
+        bar.innerHTML = `<span><strong>Live Cloud Mode:</strong> Firebase Auth & Firestore connected.</span><button class="btn secondary" onclick="openAuthModal()" style="padding:.25rem .55rem;font-size:.72rem">Account</button>`;
+
+        modAuth.onAuthStateChanged(fb.auth, async (user) => {
+          fb.user = user;
+          if (user) {
+            const snap = await modDb.getDoc(modDb.doc(fb.db, "users", user.uid));
+            if (snap.exists()) state = { ...state, ...snap.data() };
+            else await saveState();
+            syncProfile(); renderAll();
+          }
+        });
+      } catch (e) {
+        console.warn("Firebase init skipped:", e);
+      }
+    }
+
+    async function saveState() {
+      try { localStorage.setItem("skillpath_full_v1", JSON.stringify(state)); } catch (_) {}
+      if (fb.enabled && fb.user) {
+        await fb.modDb.setDoc(fb.modDb.doc(fb.db, "users", fb.user.uid), state, { merge: true });
+      }
+    }
+
+    window.verifyCert = async (certId) => {
+      const box = document.getElementById("verifyResult");
+      if (!certId) return;
+      if (fb.enabled) {
+        const snap = await fb.modDb.getDoc(fb.modDb.doc(fb.db, "certificates", certId));
+        if (snap.exists()) {
+          const d = snap.data();
+          const msg = `✓ Verified: ${d.name} — ${d.courseTitle} (${d.date})`;
+          if (box) { box.style.color = "var(--success)"; box.textContent = msg; }
+          return msg;
+        }
+      }
+      const localMatch = Object.entries(state.completed).find(([, v]) => v.certId === certId);
+      if (localMatch) {
+        const c = ITEMS.find(x => x.id === localMatch[0]);
+        const msg = `✓ Verified locally: ${state.name} — ${c.title} (${localMatch[1].date})`;
+        if (box) { box.style.color = "var(--success)"; box.textContent = msg; }
+        return msg;
+      }
+      const msg = "✕ Certificate ID not found.";
+      if (box) { box.style.color = "#dc2626"; box.textContent = msg; }
+      return msg;
+    };
+
+    window.openAuthModal = () => {
+      if (!fb.enabled) {
+        openModal("Cloud Login (Demo Mode)", `<p style="font-size:.86rem;color:var(--muted)">Paste your Firebase config into <code>FIREBASE_CONFIG</code> inside <code>index.html</code> to enable live Email/Password Sign Up, Cloud Sync, and public certificate verification links.</p><p>Right now everything saves cleanly in your browser.</p>`);
+        return;
+      }
+      if (fb.user) {
+        openModal("Signed In", `<p><strong>Email:</strong> ${fb.user.email}</p><button class="btn danger" id="logoutBtn">Sign Out</button>`);
+        document.getElementById("logoutBtn").onclick = async () => { await fb.modAuth.signOut(fb.auth); closeModal(); };
+        return;
+      }
+      openModal("Sign In / Create Account", `
+        <div style="display:grid;gap:.55rem">
+          <input id="authEmail" type="email" placeholder="Email address" />
+          <input id="authPass" type="password" placeholder="Password (6+ chars)" />
+          <div style="display:flex;gap:.5rem">
+            <button class="btn" id="loginBtn">Sign In</button>
+            <button class="btn success" id="signupBtn">Create Account</button>
+          </div>
+          <div id="authMsg" style="font-size:.82rem;color:#dc2626"></div>
+        </div>
+      `);
+      document.getElementById("loginBtn").onclick = async () => {
+        try {
+          await fb.modAuth.signInWithEmailAndPassword(fb.auth, authEmail.value, authPass.value);
+          closeModal();
+        } catch (e) { authMsg.textContent = e.message; }
+      };
+      document.getElementById("signupBtn").o
