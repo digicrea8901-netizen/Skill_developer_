@@ -376,4 +376,160 @@
           closeModal();
         } catch (e) { authMsg.textContent = e.message; }
       };
-      document.getElementById("signupBtn").o
+      document.getElementById("signupBtn").onclick = async () => {
+        try {
+          await fb.modAuth.createUserWithEmailAndPassword(fb.auth, authEmail.value, authPass.value);
+          closeModal();
+        } catch (e) { authMsg.textContent = e.message; }
+      };
+    };
+
+    function syncProfile() {
+      document.getElementById("headerName").textContent = state.name;
+      document.getElementById("nameInput").value = state.name;
+      const parts = state.name.trim().split(/\s+/);
+      document.getElementById("avatarInitials").textContent = ((parts[0]?.[0] || "M") + (parts[1]?.[0] || "A")).toUpperCase();
+      document.getElementById("statsSummary").textContent =
+        `Enrolled: ${state.enrolled.length} • Badges/Certs: ${Object.keys(state.completed).length} • Applied: ${state.applied.length}`;
+    }
+
+    function signalBars(level) {
+      const h = level === "Beginner" ? [4, 7, 10] : [4, 10, 10];
+      return `<span class="signal">${h.map(x => `<i style="height:${x}px"></i>`).join("")}</span>`;
+    }
+
+    function renderFeed() {
+      const q = document.getElementById("searchInput").value.toLowerCase().trim();
+      document.getElementById("typeChips").innerHTML = ["All", "Lecture", "Article", "Enrolled"].map(c =>
+        `<button class="chip ${activeFilter === c ? "active" : ""}" onclick="setFilter('${c}')">${c}</button>`
+      ).join("");
+      const list = ITEMS.filter(it =>
+        (activeFilter === "All" || (activeFilter === "Enrolled" ? state.enrolled.includes(it.id) : it.kind === activeFilter)) &&
+        (!q || it.title.toLowerCase().includes(q) || it.track.toLowerCase().includes(q))
+      );
+      document.getElementById("feedGrid").innerHTML = list.map(it => {
+        const isDone = Boolean(state.completed[it.id]);
+        const isEnr = state.enrolled.includes(it.id);
+        return `
+          <article class="media-card">
+            <div class="thumb" style="background:${it.color}">${it.code}<span class="dur-pill">${it.dur}</span></div>
+            <div class="media-body">
+              <div class="lang-tag">🌐 ${it.lang}</div>
+              <h3 class="media-title">${it.title}</h3>
+              <div class="media-meta"><span>${it.kind}</span><span>${signalBars(it.level)} ${it.level}</span></div>
+              <div class="card-actions">
+                <button class="btn ${isDone ? "success" : ""}" onclick="startItem('${it.id}')">${isDone ? "Certified ✓" : isEnr ? "Take Quiz" : "Enroll"}</button>
+                <button class="btn secondary" onclick="openInfo('${it.id}')">Syllabus</button>
+              </div>
+            </div>
+          </article>`;
+      }).join("");
+    }
+
+    function renderBadges() {
+      document.getElementById("badgesGrid").innerHTML = BADGES.map(b => {
+        const unlocked = Boolean(state.completed[b.req]);
+        return `<div class="badge-card ${unlocked ? "" : "locked"}"><div class="hex">${b.icon}</div><strong>${b.name}</strong><div style="font-size:.75rem;color:var(--muted);margin-top:.2rem">${unlocked ? "Earned ✓" : "Complete module"}</div></div>`;
+      }).join("");
+    }
+
+    function renderQuizzes() {
+      document.getElementById("quizArenaGrid").innerHTML = ITEMS.map(it => {
+        const done = Boolean(state.completed[it.id]);
+        return `<div class="opp-card"><strong>${it.title}</strong><span style="font-size:.8rem;color:var(--muted)">${it.track} • ${done ? "Completed" : "Pending"}</span><button class="btn ${done ? "success" : ""}" onclick="startItem('${it.id}')">${done ? "Retake Quiz" : "Start Quiz"}</button></div>`;
+      }).join("");
+      const earned = Object.entries(state.completed);
+      document.getElementById("certArea").innerHTML = earned.length ? earned.map(([id, meta]) => {
+        const it = ITEMS.find(x => x.id === id);
+        return `<div class="cert-box"><div style="font-size:.75rem;letter-spacing:.12em;color:var(--muted)">CERTIFICATE OF COMPLETION</div><h3 style="margin:.4rem 0;font-family:Georgia,serif;font-size:1.45rem">${state.name}</h3><div>completed <strong>${it.title}</strong></div><div class="sig-grid"><div><div class="sig-line">Program Lead</div></div><div><div class="sig-line">${meta.date}</div></div><div><div class="sig-line">${meta.certId}</div></div></div></div>`;
+      }).join("") : `<div class="opp-card" style="margin-top:.75rem"><span style="color:var(--muted)">Complete any quiz above to generate your certificate.</span></div>`;
+    }
+
+    function renderOpps() {
+      document.getElementById("oppGrid").innerHTML = OPPS.map(o => {
+        const applied = state.applied.includes(o.id);
+        return `<div class="opp-card"><div><span class="pill ${o.cls}">${o.tag}</span></div><strong>${o.title}</strong><div style="font-size:.8rem;color:var(--muted)">${o.org} • ${o.meta}</div><button class="btn ${applied ? "success" : "gold"}" onclick="applyOpp('${o.id}')">${applied ? "Applied ✓" : o.cta}</button></div>`;
+      }).join("");
+    }
+
+    function renderAll() { renderFeed(); renderBadges(); renderQuizzes(); renderOpps(); }
+
+    window.setFilter = f => { activeFilter = f; renderFeed(); };
+    window.openInfo = id => {
+      const it = ITEMS.find(x => x.id === id);
+      openModal(it.title, `<p><strong>Track:</strong> ${it.track} • <strong>Duration:</strong> ${it.dur}</p><button class="btn" onclick="closeModal();startItem('${it.id}')">Enroll & Quiz</button>`);
+    };
+    window.startItem = async id => {
+      if (!state.enrolled.includes(id)) state.enrolled.push(id);
+      await saveState();
+      const it = ITEMS.find(x => x.id === id);
+      openModal("Quiz: " + it.title, `<p>${it.q}</p>${it.opts.map((o, i) => `<button class="opt-btn" onclick="answerQuiz('${it.id}',${i})">${o}</button>`).join("")}<div id="qResult" style="font-weight:700;margin-top:.5rem"></div>`);
+      renderFeed(); syncProfile();
+    };
+    window.answerQuiz = async (id, idx) => {
+      const it = ITEMS.find(x => x.id === id);
+      const res = document.getElementById("qResult");
+      if (idx === it.ans) {
+        const certId = "SP-" + id.toUpperCase() + "-" + Math.random().toString(36).slice(2, 6).toUpperCase();
+        const date = new Date().toLocaleDateString("en-IN");
+        state.completed[id] = { certId, date };
+        await saveState();
+        if (fb.enabled && fb.user) {
+          await fb.modDb.setDoc(fb.modDb.doc(fb.db, "certificates", certId), {
+            certId, uid: fb.user.uid, name: state.name, courseTitle: it.title, date
+          });
+        }
+        res.style.color = "var(--success)";
+        res.textContent = `Passed! Certificate ID: ${certId}`;
+        renderAll(); syncProfile();
+      } else {
+        res.style.color = "#dc2626";
+        res.textContent = "Not quite — try another option.";
+      }
+    };
+    window.applyOpp = async id => {
+      if (!state.applied.includes(id)) state.applied.push(id);
+      await saveState(); renderOpps(); syncProfile();
+    };
+
+    window.openModal = (title, html) => {
+      document.getElementById("modalTitle").textContent = title;
+      document.getElementById("modalBody").innerHTML = html;
+      document.getElementById("modalBackdrop").classList.add("open");
+    };
+    window.closeModal = () => document.getElementById("modalBackdrop").classList.remove("open");
+
+    document.querySelectorAll(".bnav-btn").forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll(".bnav-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const v = btn.dataset.view;
+        ["home", "channels", "quizzes", "blogs", "more"].forEach(id => {
+          document.getElementById("view-" + id).style.display = id === v ? "block" : "none";
+        });
+        renderAll();
+      };
+    });
+    document.getElementById("toggleSearch").onclick = () => document.getElementById("searchWrap").classList.toggle("open");
+    document.getElementById("searchInput").oninput = renderFeed;
+    document.getElementById("nameInput").oninput = async e => { state.name = e.target.value.trim() || "Muthumeena A"; await saveState(); syncProfile(); renderQuizzes(); };
+    document.getElementById("notifBtn").onclick = () => openModal("Notifications", "<ul><li>New Internship Track open</li><li>Hackathon sprint registration active</li><li>Verify certificates under More → Verify</li></ul>");
+    document.getElementById("botBtn").onclick = () => openModal("SkillPath Mentor", "<p>Complete a course quiz to unlock its badge and verifiable certificate ID. Share <code>?verify=YOUR_ID</code> to let reviewers check it.</p>");
+    document.getElementById("resetDemoBtn").onclick = async () => { state = { name: state.name, enrolled: [], completed: {}, applied: [] }; await saveState(); syncProfile(); renderAll(); };
+
+    // Handle direct ?verify=CERT_ID link
+    const params = new URLSearchParams(location.search);
+    if (params.get("verify")) {
+      const vb = document.getElementById("verifyBanner");
+      vb.style.display = "block";
+      verifyCert(params.get("verify")).then(msg => {
+        vb.innerHTML = `<div class="opp-card"><strong>Certificate Verification:</strong> <span>${msg}</span></div>`;
+      });
+    }
+
+    syncProfile();
+    renderAll();
+    initFirebase();
+  </script>
+</body>
+</html>
